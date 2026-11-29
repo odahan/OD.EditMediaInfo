@@ -7,7 +7,7 @@
     <AssemblyName>odmedia-gui</AssemblyName>
     <ApplicationIcon>../Assets/odmedia.ico</ApplicationIcon>
     <Product>OD.EditMediaInfo</Product>
-    <Version>3.0.1</Version>
+    <Version>3.0.2</Version>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../OD.EditMediaInfo.Core/OD.EditMediaInfo.Core.csproj" />
+    <ProjectReference Include="../../../OD.GitHubUpdater/src/OD.GitHubUpdater.Core/OD.GitHubUpdater.Core.csproj" />
     <Resource Include="../Assets/odmedia.ico" Link="Assets/odmedia.ico" />
   </ItemGroup>
 </Project>
