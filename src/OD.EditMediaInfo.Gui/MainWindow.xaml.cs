@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using OD.GitHubUpdater;
 
 namespace OD.EditMediaInfo.Gui;
 
@@ -11,6 +12,7 @@ public partial class MainWindow : Window
     private readonly MainViewModel model;
     private bool closeApproved;
     private bool confirmingClose;
+    private UpdateInfo? pendingUpdate;
 
     public MainWindow()
     {
@@ -18,9 +20,92 @@ public partial class MainWindow : Window
         DarkWindowChrome.Attach(this);
         model = new MainViewModel(new EditorDialogs(this));
         DataContext = model;
+        VersionText.Text = $"OD.EditMediaInfo {UpdateService.CurrentVersion.ToString(3)}";
     }
 
     internal Task OpenFileAsync(string path) => model.OpenFileAsync(path);
+
+    /// <summary>Signals an available update without opening a modal dialog at startup.</summary>
+    internal void ShowUpdateAvailability(UpdateInfo update)
+    {
+        pendingUpdate = update;
+        CheckForUpdatesItem.Header = $"_Update available ({update.RemoteVersion})…";
+    }
+
+    /// <summary>
+    /// Synchronous answer to the library's shutdown consultation. Unsaved changes refuse the
+    /// update instead of forcing a close, so the installed EXE and the downloaded file stay intact.
+    /// </summary>
+    internal bool CanCloseForUpdate()
+    {
+        if (model.IsBusy)
+            return false;
+
+        if (model.PendingCount == 0)
+            return true;
+
+        MessageBox.Show(
+            this,
+            "Save or revert your pending changes before installing the update.",
+            "Unsaved changes",
+            MessageBoxButton.OK,
+            MessageBoxImage.Warning);
+        return false;
+    }
+
+    /// <summary>Approves the real close after the library returned ReadyToExit.</summary>
+    internal void ApproveCloseForUpdate() => closeApproved = true;
+
+    private async void OnCheckForUpdates(object sender, RoutedEventArgs e)
+    {
+        CheckForUpdatesItem.IsEnabled = false;
+        try
+        {
+            var updater = UpdateService.CreateUpdater();
+            var update = pendingUpdate;
+
+            if (update is null)
+            {
+                var result = await updater.CheckAsync(force: true);
+
+                if (result.Status == CheckStatus.Failed)
+                {
+                    MessageBox.Show(
+                        this,
+                        result.Diagnostic?.Message ?? "The update check failed.",
+                        "Update check",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    return;
+                }
+
+                if (result.Status != CheckStatus.UpdateAvailable || result.Update is null)
+                {
+                    MessageBox.Show(
+                        this,
+                        $"You are running the latest version ({UpdateService.CurrentVersion}).",
+                        "Update check",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                    return;
+                }
+
+                update = result.Update;
+                pendingUpdate = update;
+            }
+
+            var window = new UpdateWindow(updater, update) { Owner = this };
+            window.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Update check", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            CheckForUpdatesItem.IsEnabled = true;
+        }
+    }
 
     private void OnDragOver(object sender, DragEventArgs e)
     {

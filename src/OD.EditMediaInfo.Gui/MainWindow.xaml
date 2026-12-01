@@ -40,6 +40,9 @@
                     <MenuItem Header="Exp_lorer">
                         <MenuItem Header="Use this app in the context menu" Command="{Binding RegisterExplorerCommand}" />
                     </MenuItem>
+                    <MenuItem Header="_Help">
+                        <MenuItem x:Name="CheckForUpdatesItem" Header="_Check for updates…" Click="OnCheckForUpdates" />
+                    </MenuItem>
                 </Menu>
             </StackPanel>
             <StackPanel>
@@ -156,6 +159,7 @@
                              Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibility}}" />
                 <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding PendingCount, StringFormat={}{0} pending changes}" Foreground="{StaticResource MutedBrush}" />
+                <TextBlock x:Name="VersionText" Foreground="{StaticResource MutedBrush}" />
                 <StackPanel Orientation="Horizontal">
                     <StackPanel.Style>
                         <Style TargetType="StackPanel">

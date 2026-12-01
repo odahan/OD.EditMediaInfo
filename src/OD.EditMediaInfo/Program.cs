@@ -1,7 +1,18 @@
 ﻿using System.CommandLine;
 using OD.EditMediaInfo.Commands;
 using OD.EditMediaInfo.Services;
+using OD.GitHubUpdater;
+using Updater = OD.GitHubUpdater.GitHubUpdater;
 using Spectre.Console;
+
+// The auxiliary update process must run before any command parsing or business logic.
+if (Updater.TryHandleUpdateMode(args, null))
+{
+    var diagnostic = await Updater.ApplyUpdateModeAsync();
+    if (diagnostic is not null)
+        Console.Error.WriteLine(diagnostic);
+    return diagnostic is null ? 0 : 1;
+}
 
 var root = new RootCommand("odmedia — media info viewer & editor");
 
@@ -299,6 +310,73 @@ manualCmd.SetHandler(context =>
 });
 root.AddCommand(manualCmd);
 
+// Update command
+var updateCmd = new Command("update", "Check GitHub for a newer version of this application");
+var updateInstallOpt = new Option<bool>("--install", "Download and install the available update");
+updateCmd.AddOption(updateInstallOpt);
+updateCmd.SetHandler(async context =>
+{
+    var install = context.ParseResult.GetValueForOption(updateInstallOpt);
+
+    try
+    {
+        var updater = UpdateService.CreateUpdater();
+        var check = await updater.CheckAsync(force: true);
+        Console.WriteLine($"Installed version: {UpdateService.CurrentVersion}");
+
+        switch (check.Status)
+        {
+            case CheckStatus.UpdateAvailable when check.Update is { } update:
+                Console.WriteLine($"Available version: {update.RemoteVersion} ({update.AssetSize / (1024.0 * 1024.0):0.0} MiB)");
+                Console.WriteLine($"Release: {update.ReleaseUrl}");
+
+                if (!install)
+                {
+                    context.ExitCode = 0;
+                    return;
+                }
+
+                var result = await updater.InstallAsync(
+                    update,
+                    canClose: static () => true,
+                    progress: new UpdateProgress());
+
+                if (result.Status == InstallStatus.ReadyToExit)
+                {
+                    Console.WriteLine("Download and preparation completed; this process now exits.");
+                    context.ExitCode = 0;
+                    return;
+                }
+
+                Console.WriteLine(result.Status == InstallStatus.Cancelled
+                    ? "Update cancelled."
+                    : result.Diagnostic?.Message ?? "The update failed.");
+                context.ExitCode = 1;
+                break;
+
+            case CheckStatus.UpToDate:
+                Console.WriteLine("You are running the latest version.");
+                context.ExitCode = 0;
+                break;
+
+            case CheckStatus.NotDue:
+                Console.WriteLine("No check was due.");
+                context.ExitCode = 0;
+                break;
+
+            default:
+                Console.WriteLine(check.Diagnostic?.Message ?? "The update check failed.");
+                context.ExitCode = 1;
+                break;
+        }
+    }
+    catch (Exception ex)
+    {
+        context.ExitCode = ErrorHandler.Fail(ex.Message);
+    }
+});
+root.AddCommand(updateCmd);
+
 // Root handler for interactive mode
 root.SetHandler((context) =>
 {
@@ -314,3 +392,19 @@ root.SetHandler((context) =>
 });
 
 return await root.InvokeAsync(args);
+
+/// <summary>Reports download progress every 10 MiB without flooding the terminal.</summary>
+internal sealed class UpdateProgress : IProgress<long>
+{
+    private const long Step = 10L * 1024 * 1024;
+    private long next = Step;
+
+    public void Report(long value)
+    {
+        while (value >= next)
+        {
+            Console.WriteLine($"  downloaded {next / (1024 * 1024)} MiB");
+            next += Step;
+        }
+    }
+}

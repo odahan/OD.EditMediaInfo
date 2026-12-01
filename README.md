@@ -1,6 +1,12 @@
 # OD.EditMediaInfo — Media metadata editor for Windows
 
-OD.EditMediaInfo 3.0.2 ships two self-contained Windows x64 executables. Use `odmedia-gui.exe` for the graphical workspace and `odmedia.exe` for the CLI and interactive terminal. Both can inspect audio, video, and photographs and edit supported metadata. Photo inspection is built in. Optional FFprobe adds audio and video analysis.
+OD.EditMediaInfo 3.1.0 ships two self-contained Windows x64 executables. Use `odmedia-gui.exe` for the graphical workspace and `odmedia.exe` for the CLI and interactive terminal. Both can inspect audio, video, and photographs and edit supported metadata. Photo inspection is built in. Optional FFprobe adds audio and video analysis.
+
+## Updates
+
+Both executables check GitHub for a newer stable release, at most once a week on startup. The graphical editor shows an available update under **Help → Check for updates…** and installs it only after you confirm. The terminal offers `odmedia update` to check and `odmedia update --install` to install.
+
+The updater verifies the downloaded SHA-256 digest, downloads into an `OD.GitHubUpdater-*` folder beside the running executable, and replaces it through a short auxiliary process after the application closes. The previous version is kept as `<name>.od-backup` in that folder, and the new version restarts automatically. Only normal user rights are required: no elevation, no service, no external script. If the new version does not start, see the manual restore procedure in the updater project.
 
 ## Graphical workspace
 

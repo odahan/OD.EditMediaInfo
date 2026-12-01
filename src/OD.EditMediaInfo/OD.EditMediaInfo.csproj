@@ -10,7 +10,7 @@
     <Copyright>© 2026 Olivier Dahan</Copyright>
     <RepositoryUrl>https://github.com/odahan/OD.EditMediaInfo</RepositoryUrl>
     <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
-    <Version>3.0.2</Version>
+    <Version>3.1.0</Version>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PublishSingleFile>true</PublishSingleFile>
@@ -28,6 +28,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../OD.EditMediaInfo.Core/OD.EditMediaInfo.Core.csproj" />
+    <ProjectReference Include="../../../OD.GitHubUpdater/src/OD.GitHubUpdater/OD.GitHubUpdater.csproj" />
   </ItemGroup>
 
   <ItemGroup>
