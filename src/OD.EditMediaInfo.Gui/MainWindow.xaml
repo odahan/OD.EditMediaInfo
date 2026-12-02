@@ -41,6 +41,8 @@
                         <MenuItem Header="Use this app in the context menu" Command="{Binding RegisterExplorerCommand}" />
                     </MenuItem>
                     <MenuItem Header="_Help">
+                        <MenuItem Header="_User manual…" Click="OnOpenManual" />
+                        <Separator />
                         <MenuItem x:Name="CheckForUpdatesItem" Header="_Check for updates…" Click="OnCheckForUpdates" />
                     </MenuItem>
                 </Menu>
@@ -52,15 +54,27 @@
             </StackPanel>
         </DockPanel>
 
-        <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,0,0,12">
-            <TextBlock x:Name="SearchLabel" Text="Search fields" VerticalAlignment="Center" Margin="0,0,10,0" />
-            <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="235" MinHeight="32"
-                     AutomationProperties.LabeledBy="{Binding ElementName=SearchLabel}" />
-            <CheckBox Content="Pending only" IsChecked="{Binding PendingOnly}" VerticalAlignment="Center" Margin="16,0,0,0" />
-            <Button DockPanel.Dock="Right" Content="Enable capture and GPS editing"
-                    Command="{Binding EnableCaptureEditingCommand}"
-                    Visibility="{Binding CanEditCapture, Converter={StaticResource BooleanToVisibility}}" />
-        </DockPanel>
+        <StackPanel Grid.Row="1">
+            <Border x:Name="UpdateNotice" Visibility="Collapsed"
+                    Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,0,12">
+                <DockPanel LastChildFill="True">
+                    <Button x:Name="UpdateNoticeButton" DockPanel.Dock="Right" Content="View update…"
+                            Margin="12,0,0,0" Click="OnCheckForUpdates" />
+                    <TextBlock x:Name="UpdateNoticeText" VerticalAlignment="Center"
+                               FontWeight="SemiBold" TextWrapping="Wrap" />
+                </DockPanel>
+            </Border>
+            <DockPanel LastChildFill="False" Margin="0,0,0,12">
+                <TextBlock x:Name="SearchLabel" Text="Search fields" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="235" MinHeight="32"
+                         AutomationProperties.LabeledBy="{Binding ElementName=SearchLabel}" />
+                <CheckBox Content="Pending only" IsChecked="{Binding PendingOnly}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                <Button DockPanel.Dock="Right" Content="Enable capture and GPS editing"
+                        Command="{Binding EnableCaptureEditingCommand}"
+                        Visibility="{Binding CanEditCapture, Converter={StaticResource BooleanToVisibility}}" />
+            </DockPanel>
+        </StackPanel>
 
         <DockPanel Grid.Row="2">
             <Border DockPanel.Dock="Right" Width="184" Margin="16,0,0,0" Padding="10"

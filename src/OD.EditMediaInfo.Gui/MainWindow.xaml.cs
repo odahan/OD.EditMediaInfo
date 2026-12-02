@@ -1,7 +1,9 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using OD.EditMediaInfo.Services;
 using OD.GitHubUpdater;
 
 namespace OD.EditMediaInfo.Gui;
@@ -29,6 +31,9 @@ public partial class MainWindow : Window
     internal void ShowUpdateAvailability(UpdateInfo update)
     {
         pendingUpdate = update;
+        var version = update.RemoteVersion.Revision == 0 ? update.RemoteVersion.ToString(3) : update.RemoteVersion.ToString();
+        UpdateNoticeText.Text = $"OD.EditMediaInfo {version} is available.";
+        UpdateNotice.Visibility = Visibility.Visible;
         CheckForUpdatesItem.Header = $"_Update available ({update.RemoteVersion})…";
     }
 
@@ -56,9 +61,25 @@ public partial class MainWindow : Window
     /// <summary>Approves the real close after the library returned ReadyToExit.</summary>
     internal void ApproveCloseForUpdate() => closeApproved = true;
 
+    private void OnOpenManual(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            ManualService.Open(ManualService.Extract());
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or Win32Exception)
+        {
+            MessageBox.Show(this, ex.Message, "User manual", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private async void OnCheckForUpdates(object sender, RoutedEventArgs e)
     {
+        if (!CheckForUpdatesItem.IsEnabled)
+            return;
+
         CheckForUpdatesItem.IsEnabled = false;
+        UpdateNoticeButton.IsEnabled = false;
         try
         {
             var updater = UpdateService.CreateUpdater();
@@ -91,7 +112,7 @@ public partial class MainWindow : Window
                 }
 
                 update = result.Update;
-                pendingUpdate = update;
+                ShowUpdateAvailability(update);
             }
 
             var window = new UpdateWindow(updater, update) { Owner = this };
@@ -104,6 +125,7 @@ public partial class MainWindow : Window
         finally
         {
             CheckForUpdatesItem.IsEnabled = true;
+            UpdateNoticeButton.IsEnabled = true;
         }
     }
 

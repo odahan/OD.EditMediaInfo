@@ -1,12 +1,12 @@
 # OD.EditMediaInfo — Media metadata editor for Windows
 
-OD.EditMediaInfo 3.1.4 ships two self-contained Windows x64 executables. Use `odmedia-gui.exe` for the graphical workspace and `odmedia.exe` for the CLI and interactive terminal. Both can inspect audio, video, and photographs and edit supported metadata. Photo inspection is built in. Optional FFprobe adds audio and video analysis.
+OD.EditMediaInfo 3.1.5 ships two self-contained Windows x64 executables. Use `odmedia-gui.exe` for the graphical workspace and `odmedia.exe` for the CLI and interactive terminal. Both can inspect audio, video, and photographs and edit supported metadata. Photo inspection is built in. Optional FFprobe adds audio and video analysis.
 
 ## Updates
 
-Both executables check GitHub for a newer stable release, at most once a week on startup. The graphical editor shows an available update under **Help → Check for updates…** and installs it only after you confirm. The terminal offers `odmedia update` to check and `odmedia update --install` to install.
+The graphical editor checks GitHub at startup when its seven-day interval is due and shows a banner when it finds an update. Select **View update…** to review it, or use **Help → Check for updates…** to check manually. Installation requires your confirmation. The terminal offers `odmedia update` to check and `odmedia update --install` to install.
 
-The updater verifies the downloaded SHA-256 digest, downloads into an `OD.GitHubUpdater-*` folder beside the running executable, and replaces it through a short auxiliary process after the application closes. The previous version is kept as `<name>.od-backup` in that folder, and the new version restarts automatically. Only normal user rights are required: no elevation, no service, no external script. If the new version does not start, see the manual restore procedure in the updater project.
+The updater verifies the published size and SHA-256 digest, downloads into a `.odu-<id>` folder beside the running executable, and replaces it through a short auxiliary process after the application closes. The previous version is kept as `<name>.od-backup` in that folder, and the new version restarts automatically. Only normal user rights are required: no elevation, no service, no external script. If the new version does not start, see the manual restore procedure in the updater project.
 
 ## Graphical workspace
 
@@ -25,7 +25,7 @@ Use **Export → JSON, CSV, or HTML** to save the inspection report from any tab
 
 ### Offline user manual (English / French)
 
-Press **F1** or choose **F4 → User manual** to extract and open the embedded HTML guide. F1 also works while entering a file path or editing a value. Both manuals use a dark screen theme, include their own CSS, and work offline without JavaScript, external fonts, or other assets. A light print layout is provided for paper.
+In the graphical editor, choose **Help → User manual…**. In the terminal, press **F1** or choose **F4 → User manual** to extract and open the embedded HTML guide. F1 also works while entering a file path or editing a value. Both manuals use a dark screen theme, include their own CSS, and work offline without JavaScript, external fonts, or other assets. A light print layout is provided for paper.
 
 ```powershell
 odmedia manual --lang en
