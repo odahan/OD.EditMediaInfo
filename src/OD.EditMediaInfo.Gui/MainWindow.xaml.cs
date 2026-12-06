@@ -37,25 +37,15 @@ public partial class MainWindow : Window
         CheckForUpdatesItem.Header = $"_Update available ({update.RemoteVersion})…";
     }
 
-    /// <summary>
-    /// Synchronous answer to the library's shutdown consultation. Unsaved changes refuse the
-    /// update instead of forcing a close, so the installed EXE and the downloaded file stay intact.
-    /// </summary>
-    internal bool CanCloseForUpdate()
+    /// <summary>Returns the reason the editor cannot close for an update, if any.</summary>
+    internal string? GetUpdateCloseBlockReason()
     {
         if (model.IsBusy)
-            return false;
+            return "Wait for the current operation to finish before installing the update.";
 
-        if (model.PendingCount == 0)
-            return true;
-
-        MessageBox.Show(
-            this,
-            "Save or revert your pending changes before installing the update.",
-            "Unsaved changes",
-            MessageBoxButton.OK,
-            MessageBoxImage.Warning);
-        return false;
+        return model.PendingCount > 0
+            ? "Save or revert your pending changes before installing the update."
+            : null;
     }
 
     /// <summary>Approves the real close after the library returned ReadyToExit.</summary>
@@ -88,26 +78,24 @@ public partial class MainWindow : Window
             if (update is null)
             {
                 var result = await updater.CheckAsync(force: true);
+                if (!IsLoaded)
+                    return;
 
                 if (result.Status == CheckStatus.Failed)
                 {
-                    MessageBox.Show(
-                        this,
-                        result.Diagnostic?.Message ?? "The update check failed.",
+                    EditorDialogs.ShowMessage(
                         "Update check",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
+                        result.Diagnostic?.Message ?? "The update check failed.",
+                        this);
                     return;
                 }
 
                 if (result.Status != CheckStatus.UpdateAvailable || result.Update is null)
                 {
-                    MessageBox.Show(
-                        this,
-                        $"You are running the latest version ({UpdateService.CurrentVersion}).",
+                    EditorDialogs.ShowMessage(
                         "Update check",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Information);
+                        $"You are running the latest version ({UpdateService.CurrentVersion}).",
+                        this);
                     return;
                 }
 
@@ -115,12 +103,13 @@ public partial class MainWindow : Window
                 ShowUpdateAvailability(update);
             }
 
-            var window = new UpdateWindow(updater, update) { Owner = this };
+            var window = new UpdateWindow(this, updater, update);
             window.ShowDialog();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Update check", MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (IsLoaded)
+                EditorDialogs.ShowMessage("Update check", ex.Message, this);
         }
         finally
         {

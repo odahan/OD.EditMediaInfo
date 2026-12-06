@@ -17,7 +17,11 @@ public partial class App : Application
         // Auxiliary update mode runs before any UI, single-instance mutex or business logic.
         if (Updater.TryHandleUpdateMode(e.Args, null))
         {
-            var diagnostic = await Updater.ApplyUpdateModeAsync();
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var diagnostic = await Updater.ApplyUpdateModeAsync(showFailureMessage: false);
+            if (diagnostic is not null)
+                EditorDialogs.ShowMessage("Update could not be applied", diagnostic.Message);
+
             Shutdown(diagnostic is null ? 0 : 1);
             return;
         }
@@ -46,7 +50,7 @@ public partial class App : Application
         try
         {
             var result = await UpdateService.CreateUpdater().CheckAsync();
-            if (result.Status == CheckStatus.UpdateAvailable && result.Update is { } update)
+            if (window.IsLoaded && result.Status == CheckStatus.UpdateAvailable && result.Update is { } update)
                 window.ShowUpdateAvailability(update);
         }
         catch

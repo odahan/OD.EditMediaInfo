@@ -8,7 +8,7 @@ using Spectre.Console;
 // The auxiliary update process must run before any command parsing or business logic.
 if (Updater.TryHandleUpdateMode(args, null))
 {
-    var diagnostic = await Updater.ApplyUpdateModeAsync();
+    var diagnostic = await Updater.ApplyUpdateModeAsync(showFailureMessage: false);
     if (diagnostic is not null)
         Console.Error.WriteLine(diagnostic);
     return diagnostic is null ? 0 : 1;

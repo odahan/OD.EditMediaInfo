@@ -126,9 +126,12 @@ internal sealed partial class EditorDialogs(Window owner)
         return choice;
     }
 
-    public void ShowError(string title, string message)
+    public void ShowError(string title, string message) => ShowMessage(title, message, owner);
+
+    /// <summary>Shows a themed message, including from the auxiliary process before an editor window exists.</summary>
+    internal static void ShowMessage(string title, string message, Window? owner = null)
     {
-        var dialog = CreateDialog(title, 600);
+        var dialog = CreateThemedDialog(title, 600, owner);
         AddButton(dialog, "_OK", isDefault: true, isCancel: true, action: () => dialog.DialogResult = true);
         SetContent(dialog, new ScrollViewer { Content = Message(message), MaxHeight = 320 });
         dialog.ShowDialog();
@@ -136,7 +139,10 @@ internal sealed partial class EditorDialogs(Window owner)
 
     private static TextBlock Message(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };
 
-    private Window CreateDialog(string title, double width, Window? parent = null)
+    private Window CreateDialog(string title, double width, Window? parent = null) =>
+        CreateThemedDialog(title, width, parent ?? owner);
+
+    private static Window CreateThemedDialog(string title, double width, Window? parent)
     {
         var layout = new DockPanel { Margin = new Thickness(20) };
         var buttons = new StackPanel
@@ -150,18 +156,18 @@ internal sealed partial class EditorDialogs(Window owner)
 
         var dialog = new Window
         {
-            Owner = parent ?? owner,
+            Owner = parent,
             Title = title,
-            Icon = owner.Icon,
+            Icon = parent?.Icon,
             Width = width,
             SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            ShowInTaskbar = false,
+            WindowStartupLocation = parent is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
+            ShowInTaskbar = parent is null,
             ResizeMode = ResizeMode.NoResize,
-            Background = (Brush)owner.FindResource("WindowBrush"),
-            Foreground = (Brush)owner.FindResource("TextBrush"),
             Content = layout
         };
+        dialog.SetResourceReference(Control.BackgroundProperty, "WindowBrush");
+        dialog.SetResourceReference(Control.ForegroundProperty, "TextBrush");
         DarkWindowChrome.Attach(dialog);
         return dialog;
     }

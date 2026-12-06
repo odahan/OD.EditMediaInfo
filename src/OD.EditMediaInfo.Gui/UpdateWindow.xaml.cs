@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using OD.GitHubUpdater;
 using Updater = OD.GitHubUpdater.GitHubUpdater;
@@ -7,101 +8,109 @@ namespace OD.EditMediaInfo.Gui;
 /// <summary>Consent, progress and result for one update, then host shutdown on success.</summary>
 public partial class UpdateWindow : Window
 {
+    private readonly MainWindow editor;
     private readonly Updater updater;
     private readonly UpdateInfo update;
-    private readonly CancellationTokenSource cancellation = new();
-    private bool running;
+    private CancellationTokenSource? activeInstall;
 
-    public UpdateWindow(Updater updater, UpdateInfo update)
+    internal UpdateWindow(MainWindow editor, Updater updater, UpdateInfo update)
     {
         InitializeComponent();
+        this.editor = editor;
         this.updater = updater;
         this.update = update;
+        Owner = editor;
+        Icon = editor.Icon;
+        DarkWindowChrome.Attach(this);
 
         VersionText.Text =
             $"Installed version: {update.CurrentVersion}    " +
             $"Available version: {update.RemoteVersion} ({FormatSize(update.AssetSize)})";
         ReleaseText.Text = update.ReleaseUrl.ToString();
-        StatusText.Text = "The download starts only when you click the button.";
     }
 
     private async void OnInstall(object sender, RoutedEventArgs e)
     {
-        running = true;
+        var closeBlockReason = editor.GetUpdateCloseBlockReason();
+        if (closeBlockReason is not null)
+        {
+            StatusText.Text = closeBlockReason;
+            return;
+        }
+
+        using var cancellation = new CancellationTokenSource();
+        activeInstall = cancellation;
         InstallButton.IsEnabled = false;
-        CancelButton.IsEnabled = true;
-        CancelButton.Content = "Cancel";
+        CancelButton.Content = "_Cancel";
         Progress.Value = 0;
         StatusText.Text = "Downloading…";
 
-        var owner = Owner as MainWindow;
         var progress = new Progress<long>(bytes =>
         {
+            if (activeInstall != cancellation || cancellation.IsCancellationRequested)
+                return;
+
             var total = update.AssetSize;
             Progress.Value = total > 0 ? Math.Min(100, bytes * 100.0 / total) : 0;
             StatusText.Text = $"{FormatSize(bytes)} / {FormatSize(total)}";
         });
 
+        InstallResult result;
         try
         {
-            var result = await updater.InstallAsync(
+            result = await updater.InstallAsync(
                 update,
-                canClose: () => owner?.CanCloseForUpdate() ?? false,
+                canClose: () => Dispatcher.Invoke(() =>
+                {
+                    closeBlockReason = editor.GetUpdateCloseBlockReason();
+                    return closeBlockReason is null;
+                }),
                 progress: progress,
                 cancellationToken: cancellation.Token);
-
-            switch (result.Status)
-            {
-                case InstallStatus.ReadyToExit:
-                    StatusText.Text = "The application will close and restart in the new version.";
-                    owner?.ApproveCloseForUpdate();
-                    Application.Current.Shutdown();
-                    break;
-
-                case InstallStatus.Cancelled:
-                    StatusText.Text = "Update cancelled. The installed application was not modified.";
-                    InstallButton.IsEnabled = true;
-                    break;
-
-                default:
-                    StatusText.Text = result.Diagnostic?.Message ?? "The update failed.";
-                    InstallButton.IsEnabled = true;
-                    break;
-            }
         }
         catch (OperationCanceledException)
         {
-            StatusText.Text = "Update cancelled. The installed application was not modified.";
-            InstallButton.IsEnabled = true;
+            StatusText.Text = "Update cancelled.";
+            return;
         }
         catch (Exception ex)
         {
             StatusText.Text = ex.Message;
-            InstallButton.IsEnabled = true;
+            return;
         }
         finally
         {
-            running = false;
-            CancelButton.Content = "Close";
+            activeInstall = null;
+            InstallButton.IsEnabled = true;
+            CancelButton.Content = "_Close";
             CancelButton.IsEnabled = true;
         }
-    }
 
-    private void OnCancel(object sender, RoutedEventArgs e)
-    {
-        if (running)
+        if (result.Status == InstallStatus.ReadyToExit)
         {
-            cancellation.Cancel();
+            editor.ApproveCloseForUpdate();
+            Application.Current.Shutdown();
             return;
         }
 
-        Close();
+        StatusText.Text = result.Status == InstallStatus.Cancelled
+            ? closeBlockReason ?? "Update cancelled."
+            : result.Diagnostic?.Message ?? "The update failed.";
     }
 
-    protected override void OnClosed(EventArgs e)
+    private void OnCancel(object sender, RoutedEventArgs e) => Close();
+
+    /// <summary>Keeps the dialog open until an interrupted download has stopped.</summary>
+    protected override void OnClosing(CancelEventArgs e)
     {
-        cancellation.Dispose();
-        base.OnClosed(e);
+        base.OnClosing(e);
+        if (activeInstall is null)
+            return;
+
+        e.Cancel = true;
+        CancelButton.IsEnabled = false;
+        StatusText.Text = "Cancelling…";
+        activeInstall.Cancel();
     }
 
     private static string FormatSize(long bytes) => $"{bytes / (1024.0 * 1024.0):0.0} MiB";
